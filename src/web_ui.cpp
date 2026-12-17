@@ -59,7 +59,7 @@ static void handleStatus() {
   PrinterStats st = UsbPrinter::stats();
   String host = String(BRIDGE_HOSTNAME) + ".local";
   String b;
-  b += "<h1>Label printer bridge</h1>";
+  b += "<h1>Label printer bridge: " BRIDGE_HOSTNAME "</h1>";
 
   b += "<h2>Printer</h2><table>";
   if (pi.connected) {

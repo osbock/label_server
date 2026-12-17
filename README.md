@@ -52,10 +52,35 @@ pio run -e ota -t upload
 
 The OTA password is in `src/config.h` and `platformio.ini`. Change it in both places.
 
+## More printers: one board per printer
+
+Each printer gets its own ESP32-S3 running the same firmware under its own name.
+`platformio.ini` has environments for a second board, named `labelprinter2`:
+
+```bash
+pio run -e printer2 -t upload       # flash the second board over its UART port
+pio run -e printer2_ota -t upload   # later updates over Wi-Fi
+```
+
+That board's setup network is **labelprinter2-setup**, its status page is
+http://labelprinter2.local/, and it prints at `socket://labelprinter2.local:9100`. Add
+it on the Mac as its own queue:
+
+```bash
+lpadmin -p RX106HD_2 -E -v socket://labelprinter2.local:9100 -P /etc/cups/ppd/RX106HD_WiFi.ppd -D "RX106HD 2 (Wi-Fi)"
+```
+
+The PPD path assumes the first printer was added as `RX106HD_WiFi`. Use any queue's PPD in
+`/etc/cups/ppd/` that has the right driver. If the second printer is a different model, use that
+model's driver instead.
+
+For a third board, copy the two `printer2` sections in `platformio.ini` and change `2` to `3`.
+Wi-Fi settings live on each board, so set up each one through its own setup network.
+
 ## Wi-Fi setup
 
 On first boot, or when the saved network can't be reached, the bridge opens an access
-point named **LabelBridge-Setup** (password `labelsetup`). Join it; a setup page should
+point named after the board, **labelprinter-setup** (password `labelsetup`). Join it; a setup page should
 open by itself, or go to http://192.168.4.1/. Choose your network and enter its password.
 The bridge restarts and joins your network.
 

@@ -79,7 +79,7 @@ static void handleSerial() {
 void setup() {
   Serial.begin(115200);
   delay(300);
-  Serial.println("\nLabel printer bridge starting");
+  Serial.println("\nLabel printer bridge \"" BRIDGE_HOSTNAME "\" starting");
 
   UsbPrinter::begin();
   Net::begin();

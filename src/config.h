@@ -1,11 +1,18 @@
 #pragma once
 
 // Network name: the bridge answers at http://labelprinter.local and
-// socket://labelprinter.local:9100
+// socket://labelprinter.local:9100. With one board per printer, give each
+// board its own name; platformio.ini sets it per environment with
+// -DBRIDGE_HOSTNAME=\"labelprinter2\".
+#ifndef BRIDGE_HOSTNAME
 #define BRIDGE_HOSTNAME     "labelprinter"
+#endif
 
-// Access point started when no Wi-Fi is configured or it can't connect.
-#define SETUP_AP_SSID       "LabelBridge-Setup"
+// Access point started when no Wi-Fi is configured or it can't connect,
+// named after the board so two bridges in setup mode can be told apart.
+#ifndef SETUP_AP_SSID
+#define SETUP_AP_SSID       BRIDGE_HOSTNAME "-setup"
+#endif
 #define SETUP_AP_PASSWORD   "labelsetup"      // at least 8 characters
 
 // Password for over-the-air firmware updates (must match platformio.ini).
