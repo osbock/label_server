@@ -15,6 +15,7 @@ struct PrinterInfo {
   char product[64];
   char serial[64];
   char deviceId[512];     // IEEE 1284 device ID, e.g. "MFG:...;MDL:...;CMD:TSPL;"
+  bool tspl;              // the device ID lists TSPL as a command set
 };
 
 struct PrinterStats {

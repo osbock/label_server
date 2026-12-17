@@ -77,8 +77,11 @@ static void handleStatus() {
   b += "<tr><td>Jobs</td><td>" + String(st.jobs) + " printed, " + String(st.failedJobs) + " failed</td></tr>";
   b += "<tr><td>Data sent</td><td>" + String((unsigned long)(st.bytes / 1024)) + " KB</td></tr>";
   b += "<tr><td>Last job</td><td>" + fmtAgo(st.lastJobMillis) + "</td></tr></table>";
-  if (pi.connected)
+  if (pi.connected && pi.tspl)
     b += "<p><form class=inline method=post action=/test><button>Print a test label</button></form></p>";
+  else if (pi.connected)
+    b += "<p>The test label is only offered for printers that report TSPL. Print a test page from "
+         "the computer instead.</p>";
 
   b += "<h2>Network</h2><table>";
   b += "<tr><td>Wi-Fi</td><td>" + esc(Net::ssid()) + (Net::online() ? " (" + String(WiFi.RSSI()) + " dBm)" : " (not connected)") + "</td></tr>";
@@ -140,8 +143,8 @@ static void handleJson() {
   PrinterStats st = UsbPrinter::stats();
   char buf[256];
   snprintf(buf, sizeof buf,
-           "{\"printer\":%s,\"busy\":%s,\"jobs\":%lu,\"failed\":%lu,\"kb\":%lu,\"wifi\":%s,\"ip\":\"%s\"}",
-           pi.connected ? "true" : "false", RawServer::busy() ? "true" : "false",
+           "{\"printer\":%s,\"tspl\":%s,\"busy\":%s,\"jobs\":%lu,\"failed\":%lu,\"kb\":%lu,\"wifi\":%s,\"ip\":\"%s\"}",
+           pi.connected ? "true" : "false", pi.tspl ? "true" : "false", RawServer::busy() ? "true" : "false",
            (unsigned long)st.jobs, (unsigned long)st.failedJobs, (unsigned long)(st.bytes / 1024),
            Net::online() ? "true" : "false", Net::ip().c_str());
   s_web.send(200, "application/json", buf);
@@ -174,7 +177,10 @@ void begin() {
 void loop() { s_web.handleClient(); }
 
 bool printTestLabel() {
-  if (!UsbPrinter::ready() || !UsbPrinter::lock(2000)) return false;
+  // The test label is written in TSPL. Other printers (a DYMO LabelWriter,
+  // say) would print garbage or waste a label, so don't send it to them.
+  if (!UsbPrinter::ready() || !UsbPrinter::info().tspl) return false;
+  if (!UsbPrinter::lock(2000)) return false;
   // No SIZE/GAP: the printer keeps the label size it was last set up for.
   String tspl = "CLS\r\n"
                 "TEXT 30,30,\"3\",0,2,2,\"Label bridge OK\"\r\n"

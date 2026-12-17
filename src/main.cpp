@@ -27,7 +27,8 @@ static void printStatus() {
   PrinterInfo pi = UsbPrinter::info();
   PrinterStats st = UsbPrinter::stats();
   Serial.printf("printer: %s", pi.connected ? "connected" : "not connected");
-  if (pi.connected) Serial.printf(" (%s %s, %04x:%04x)", pi.manufacturer, pi.product, pi.vid, pi.pid);
+  if (pi.connected) Serial.printf(" (%s %s, %04x:%04x%s)", pi.manufacturer, pi.product, pi.vid, pi.pid,
+                                  pi.tspl ? ", TSPL" : "");
   Serial.printf("\njobs: %lu ok, %lu failed, %lu KB sent\n", (unsigned long)st.jobs,
                 (unsigned long)st.failedJobs, (unsigned long)(st.bytes / 1024));
   Serial.printf("usb: %d device(s) on the port\n", UsbPrinter::deviceCount());
@@ -51,7 +52,12 @@ static void handleSerial() {
     if (cmd.isEmpty()) continue;
 
     if (cmd == "status") printStatus();
-    else if (cmd == "test") Serial.println(WebUi::printTestLabel() ? "sent" : "failed: no printer or busy");
+    else if (cmd == "test") {
+      PrinterInfo pi = UsbPrinter::info();
+      if (!pi.connected) Serial.println("no printer attached");
+      else if (!pi.tspl) Serial.println("not sent: the test label is TSPL and this printer doesn't report TSPL");
+      else Serial.println(WebUi::printTestLabel() ? "sent" : "failed: printer busy or stopped accepting data");
+    }
     else if (cmd == "restart") ESP.restart();
     else if (cmd == "forget") { Net::forgetCredentials(); delay(200); ESP.restart(); }
     else if (cmd.startsWith("wifi ")) {

@@ -1,6 +1,7 @@
 #include "usb_printer.h"
 #include "config.h"
 
+#include <ctype.h>
 #include <string.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
@@ -234,6 +235,38 @@ static void read_device_id(char *out, size_t outSize) {
   out[len] = 0;
 }
 
+// True if the device ID's command-set field (CMD: or COMMAND SET:) names
+// `lang`. Case-insensitive; the field may list several languages, e.g.
+// "CMD:TSPL,ESC/POS;".
+static bool id_lists_command(const char *id, const char *lang) {
+  char up[sizeof(((PrinterInfo *)0)->deviceId)];
+  size_t n = 0;
+  for (; id[n] && n + 1 < sizeof up; n++) up[n] = toupper((unsigned char)id[n]);
+  up[n] = 0;
+  char want[32];
+  size_t w = 0;
+  for (; lang[w] && w + 1 < sizeof want; w++) want[w] = toupper((unsigned char)lang[w]);
+  want[w] = 0;
+
+  static const char *const keys[] = {"COMMAND SET:", "CMD:"};
+  for (const char *key : keys) {
+    for (const char *at = strstr(up, key); at; at = strstr(at + 1, key)) {
+      // The key must start a field (or follow a space, as in "ACTIVE
+      // COMMAND SET:"), so a model name ending in "...CMD" doesn't match.
+      if (at != up && at[-1] != ';' && at[-1] != ' ') continue;
+      const char *v = at + strlen(key);
+      const char *end = strchr(v, ';');
+      size_t len = end ? (size_t)(end - v) : strlen(v);
+      char field[128];
+      if (len >= sizeof field) len = sizeof field - 1;
+      memcpy(field, v, len);
+      field[len] = 0;
+      if (strstr(field, want)) return true;
+    }
+  }
+  return false;
+}
+
 static void arm_in() {
   if (!s_ready || !s_in_enabled || s_in_inflight || !s_in_xfer) return;
   s_in_xfer->num_bytes = s_in_xfer->data_buffer_size;  // multiple of the max packet size
@@ -298,6 +331,7 @@ static void handle_new(uint8_t addr) {
     str_desc_to_ascii(di.str_desc_serial_num, pi.serial, sizeof pi.serial);
   }
   read_device_id(pi.deviceId, sizeof pi.deviceId);
+  pi.tspl = id_lists_command(pi.deviceId, "TSPL");
 
   xSemaphoreTake(s_info_mtx, portMAX_DELAY);
   s_info = pi;
@@ -312,6 +346,7 @@ static void handle_new(uint8_t addr) {
   LOG("printer ready: %s %s (serial %s), interface %u, OUT 0x%02x, IN 0x%02x",
       pi.manufacturer, pi.product, pi.serial, s_intf, s_ep_out, s_ep_in);
   if (pi.deviceId[0]) LOG("device ID: %s", pi.deviceId);
+  LOG("TSPL test label %s", pi.tspl ? "available" : "not available (printer doesn't report TSPL)");
 }
 
 static void handle_gone(usb_device_handle_t hdl) {
