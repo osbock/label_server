@@ -1,0 +1,26 @@
+; Copy to local.ini (git ignores it) and describe your own boards there.
+; PlatformIO loads it on top of platformio.ini, so it can add environments
+; and change settings without touching the shared files.
+;
+; One wired and one over-the-air environment per board. Each board gets its
+; own BRIDGE_HOSTNAME, which becomes <name>.local and the <name>-setup network.
+;
+;   pio run -e shipping -t upload        flash over the board's UART port
+;   pio run -e shipping_ota -t upload    update it over Wi-Fi
+
+[env:shipping]
+upload_speed = 921600
+build_flags =
+    ${env.build_flags}
+    -DBRIDGE_HOSTNAME=\"shipping\"
+
+[env:shipping_ota]
+extends = env:shipping
+upload_protocol = espota
+upload_port = shipping.local
+upload_flags =
+    --auth=labelbridge
+
+; To make one of your boards what `pio run` builds by default:
+; [platformio]
+; default_envs = shipping

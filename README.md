@@ -74,8 +74,21 @@ The PPD path assumes the first printer was added as `RX106HD_WiFi`. Use any queu
 `/etc/cups/ppd/` that has the right driver. If the second printer is a different model, use that
 model's driver instead.
 
-For a third board, copy the two `printer2` sections in `platformio.ini` and change `2` to `3`.
 Wi-Fi settings live on each board, so set up each one through its own setup network.
+
+### Naming your own boards
+
+Keep your own boards' names in `local.ini` instead of editing `platformio.ini`. Git ignores
+it, and PlatformIO loads it on top of `platformio.ini` when it exists. Copy
+`local.ini.example` to `local.ini` and add one wired and one `_ota` environment per board,
+each with its own `BRIDGE_HOSTNAME`.
+
+The name is built into the firmware, so always update a board with its own environment.
+Building it from a different one renames the board, and its Mac queue stops finding it.
+
+To rename a board, change its `BRIDGE_HOSTNAME`, upload over Wi-Fi to its **old** address
+(for example `--upload-port 192.168.1.50`), then point its Mac queue at the new name with
+`lpadmin -p <queue> -v socket://<new name>.local:9100`.
 
 ## Wi-Fi setup
 
