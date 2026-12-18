@@ -90,10 +90,15 @@ static void handleStatus() {
   b += "<tr><td>Uptime</td><td>" + String(millis() / 3600000) + " h " + String((millis() / 60000) % 60) + " min</td></tr></table>";
   b += "<p><a href=/wifi>Change Wi-Fi</a></p>";
 
+  // Queue named after the bridge; its description names the printer, when one is attached.
+  String desc = pi.connected ? String(pi.product) + " (" BRIDGE_HOSTNAME ")" : String(BRIDGE_HOSTNAME);
+  desc.replace("\"", "");
   b += "<h2>Add it to a Mac</h2><ol>"
        "<li>Install the printer's own driver (you already have it if it works over USB).</li>"
-       "<li>Run:<br><code>lpadmin -p RX106HD_WiFi -E -v socket://" + esc(host) + ":" + String(RAW_PORT) +
-       " -P /etc/cups/ppd/_RX106HD.ppd</code></li>"
+       "<li>Find the printer's USB queue with <code>lpstat -v</code>, then run, with that queue's name "
+       "in place of <i>usb-queue</i>:<br><code>lpadmin -p " BRIDGE_HOSTNAME " -D \"" + esc(desc) +
+       "\" -E -v socket://" + esc(host) + ":" + String(RAW_PORT) +
+       " -P /etc/cups/ppd/<i>usb-queue</i>.ppd</code></li>"
        "<li>Or in System Settings, Printers: Add Printer, IP, protocol <b>HP Jetdirect - Socket</b>, "
        "address <code>" + esc(host) + "</code>, then choose the printer's driver under Use.</li></ol>";
 
