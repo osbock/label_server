@@ -50,7 +50,7 @@ Once the bridge is on Wi-Fi, you can update it without a cable:
 pio run -e ota -t upload
 ```
 
-The OTA password is in `src/config.h` and `platformio.ini`. Change it in both places.
+The default OTA password (`labelbridge`) and setup network password (`labelsetup`) are public. Set your own in the `[passwords]` section of `local.ini` (see [Naming your own boards](#naming-your-own-boards)), which git ignores, so they stay off GitHub.
 
 ## More printers: one board per printer
 
@@ -89,6 +89,12 @@ Building it from a different one renames the board, and its Mac queue stops find
 To rename a board, change its `BRIDGE_HOSTNAME`, upload over Wi-Fi to its **old** address
 (for example `--upload-port 192.168.1.50`), then point its Mac queue at the new name with
 `lpadmin -p <queue> -v socket://<new name>.local:9100`.
+
+Your passwords go in the `[passwords]` section of `local.ini`: `ota` (built into the
+firmware), `ota_running` (what your boards run now, which OTA uploads authenticate with)
+and `setup` (the setup network). To change the OTA password, set `ota` to the new one,
+update every board over the air while `ota_running` still holds the old one, then set
+`ota_running` to match.
 
 ## Wi-Fi setup
 

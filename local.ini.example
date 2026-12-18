@@ -8,18 +8,40 @@
 ;   pio run -e shipping -t upload        flash over the board's UART port
 ;   pio run -e shipping_ota -t upload    update it over Wi-Fi
 
+; Your passwords. The defaults in src/config.h are public, so pick your own.
+; Letters and digits are safest; the setup password needs 8 or more.
+;
+;   ota          built into the firmware
+;   ota_running  what the boards run now; OTA uploads authenticate with it
+;   setup        password of the <name>-setup network
+;
+; To change the OTA password: set ota to the new one, leave ota_running at the
+; old one, update every board over the air, then set ota_running to match.
+[passwords]
+ota = change-me-ota
+ota_running = ${passwords.ota}
+setup = change-me-setup
+
+; Shared by every board below.
+[bridge]
+build_flags =
+    ${env.build_flags}
+    -DOTA_PASSWORD=\"${passwords.ota}\"
+    -DSETUP_AP_PASSWORD=\"${passwords.setup}\"
+upload_flags =
+    --auth=${passwords.ota_running}
+
 [env:shipping]
 upload_speed = 921600
 build_flags =
-    ${env.build_flags}
+    ${bridge.build_flags}
     -DBRIDGE_HOSTNAME=\"shipping\"
 
 [env:shipping_ota]
 extends = env:shipping
 upload_protocol = espota
 upload_port = shipping.local
-upload_flags =
-    --auth=labelbridge
+upload_flags = ${bridge.upload_flags}
 
 ; To make one of your boards what `pio run` builds by default:
 ; [platformio]

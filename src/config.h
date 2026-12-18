@@ -13,10 +13,17 @@
 #ifndef SETUP_AP_SSID
 #define SETUP_AP_SSID       BRIDGE_HOSTNAME "-setup"
 #endif
+// The defaults below are public. Set your own in local.ini (see
+// local.ini.example), which passes them in as build flags.
+#ifndef SETUP_AP_PASSWORD
 #define SETUP_AP_PASSWORD   "labelsetup"      // at least 8 characters
+#endif
 
-// Password for over-the-air firmware updates (must match platformio.ini).
+// Password for over-the-air firmware updates. The _ota environment's
+// --auth flag must match the password the board is currently running.
+#ifndef OTA_PASSWORD
 #define OTA_PASSWORD        "labelbridge"
+#endif
 
 // Raw print port (AppSocket / JetDirect).
 #define RAW_PORT            9100
