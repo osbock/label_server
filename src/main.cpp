@@ -82,7 +82,16 @@ static void handleSerial() {
   }
 }
 
+// The board's NeoPixel keeps whatever color it last latched, and can come on
+// at full brightness from noise at power-up. DevKitC-1 v1.0 wires it to
+// GPIO48 and v1.1 to GPIO38; nothing else here uses either pin.
+static void ledOff() {
+  rgbLedWrite(48, 0, 0, 0);
+  rgbLedWrite(38, 0, 0, 0);
+}
+
 void setup() {
+  ledOff();
   Serial.begin(115200);
   delay(300);
   Serial.println("\nLabel printer bridge \"" BRIDGE_HOSTNAME "\" starting");
